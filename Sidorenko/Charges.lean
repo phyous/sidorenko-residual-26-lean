@@ -68,92 +68,51 @@ theorem all_pi_le_charge (e : Pair) (x : V) (xs : List (Entry V))
   simpa [t,charge] using (show (termOf K e x xs).pi ≤
     ((stepsAfter K [] xs).map (fun s => weight s t)).sum from by omega)
 
-theorem two_cap (e : Pair) (ls : List Pair)
-    (h : ∀ f ∈ ls, incident e.1 f + incident e.2 f ≤ 2 * own e f) :
-    (ls.map (incident e.1)).sum + (ls.map (incident e.2)).sum ≤ 2 * same e ls := by
-  have hc := map_sum_le ls (fun f => incident e.1 f + incident e.2 f)
-    (fun f => own e f + own e f) (by simpa [two_mul] using h)
-  rw [map_sum_add,map_sum_add] at hc
-  simpa [same,two_mul] using hc
 
-theorem raw_bound (D m : Nat) (e : Pair) (t : Term) (ls : List Pair)
-    (hD : 26 ≤ D) (he : t.step.edge = e)
-    (hc : same e ls ≤ 1)
-    (hw : t.w + 1 ≤ 2*m)
-    (hm : t.v₁ + t.v₂ + (ls.map (incident e.1)).sum + (ls.map (incident e.2)).sum ≤ 22)
-    (h1 : late e = false →
-       t.w + t.v₁ + t.v₂ + (ls.map (incident e.1)).sum + (ls.map (incident e.2)).sum ≤ 53)
-    (h2 : late e = true →
-       (ls.map (incident e.1)).sum + (ls.map (incident e.2)).sum ≤ 2 * same e ls) :
+theorem raw_bound (D m : Nat) (e : Pair) (t : Term) (ls bs : List Pair)
+    (hD : m + 9 ≤ D) (he : t.step.edge = e)
+    (hw : t.w ≤ bs.length) (hsize : ls.length + bs.length + 1 = 2*m)
+    (hc : checkAt ls e bs = true)
+    (hv : t.v₁ + t.v₂ ≤ load e bs) :
     raw D m t + (out t.step ls : Int) + extra D m t ≤ bill D m e ls := by
-  have hb : (same e ls : Int) ≤ bill D m e ls := by
-    unfold bill
-    split_ifs <;> omega
+  have hb : (same e ls : Int) = bill D m e ls := rfl
   have hη (a : Point) : (fun f => incident a f) = incident a := rfl
+  have hl := load_le e ls
+  have hq := load_le e bs
+  have hr := load_eq e ls
+  simp only [checkAt,Bool.and_eq_true,decide_eq_true_eq] at hc
   cases hk : t.step.kind with
-  | global => simpa [raw, out, charge, weight, hk, he, extra, Kind.nondef, same] using hb
+  | global => simpa [raw, out, charge, weight, hk, he, extra, Kind.nondef, same] using hb.le
   | quiet =>
     simp [raw, out, charge, weight, hk, extra, Kind.nondef]
     omega
   | left | right =>
-    simp only [raw, out, charge, weight, hk, he, extra, Kind.nondef, Bool.false_eq_true, ↓reduceIte, bonus, hη]
+    simp only [raw,out,charge,weight,hk,he,extra,Kind.nondef,Bool.false_eq_true,↓reduceIte,
+      bonus,hη]
     omega
   | both =>
-    simp only [raw, out, charge, weight, hk, he, extra, Kind.nondef, map_sum_add,
-      Bool.false_eq_true, ↓reduceIte, bonus]
-    by_cases ht : terminal D m e = true
-    · rw [bill,ite_eq_left ht,ite_eq_left ht]
-      simp only [terminal, Bool.and_eq_true, decide_eq_true_eq] at ht
-      specialize h2 ht.2
-      omega
-    · rw [ite_eq_right ht]
-      cases hl : late e with
-      | false =>
-        have ha := h1 hl
-        have ha' : D = 26 → bill D m e ls = 1 := by
-          intro h
-          rw [bill,ite_eq_right ht,ite_eq_left h]
-        by_cases hz : D = 26
-        · rw [ha' hz]
-          omega
-        · omega
-      | true =>
-        have hgt : m + 20 < D := by simpa [terminal, hl] using ht
-        omega
-
+    simp only [raw,out,charge,weight,hk,he,extra,Kind.nondef,terminal,map_sum_add,
+      Bool.false_eq_true,↓reduceIte,bonus]
+    omega
 
 theorem raw_placed (D m : Nat) (basis : Pair → Option (V × V))
     (base later : List (Entry V)) (e : Pair) (x : V)
     (hseq : later ++ (e,x)::base = placed basis)
-    (hD : 26 ≤ D) (hm : placedActiveCount basis = m) :
+    (hD : m + 9 ≤ D) (hm : placedActiveCount basis = m) :
     raw D m (termOf K e x base) +
        (out (termOf K e x base).step (later.map Prod.fst).reverse : Int) +
        extra D m (termOf K e x base) ≤ bill D m e (later.map Prod.fst).reverse := by
   have hc := slotCheck basis later base e x hseq
-  have ha : e ∈ allowed := placed_member_edge_allowed basis (e,x) (by rw [← hseq]; simp)
-  have hd := all_eq_true.mp edgeData e ha
-  simp only [checkAt, length_map, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true,
-    Bool.not_eq_true', all_eq_true] at hc hd
-  have hw : (termOf K e x base).w ≤ base.length := by
-    exact (finrank_prefix_le_slots (K := K) base allPairs).trans (countP_le_length)
-  have ht := placed_length_eq_activeCount basis
-  rw [← hseq, hm, length_append, length_cons] at ht
-  have hcap := termOf_local_split_caps (K := K) basis e x base later hseq
-  rw [stepsAfter_incident_sum,stepsAfter_incident_sum] at hcap
-  have hCap : (termOf K e x base).v₁ + 1 +
-       ((later.map Prod.fst).reverse.map (incident e.1)).sum ≤ 2 * degree e.1 ∧
-       (termOf K e x base).v₂ + 1 +
-       ((later.map Prod.fst).reverse.map (incident e.2)).sum ≤ 2 * degree e.2 := by
-    simpa only [map_reverse, sum_reverse, map_map, Function.comp_def] using hcap
-  clear hcap
-  apply raw_bound D m e _ _ hD rfl hc.1.2
-  · omega
-  · omega
-  · intro he
-    have hg := hd.1.resolve_left (by simp [he])
-    omega
-  · intro he
-    apply two_cap
-    exact hc.2.resolve_left (by simp [he])
+  apply raw_bound D m e _ _ _ hD rfl _ _ hc
+  · rw [load_eq]
+    have h1 := finrank_prefix_le_slots (K := K) base (touches e.1)
+    have h2 := finrank_prefix_le_slots (K := K) base (touches e.2)
+    rw [countP_eq_map_indicator] at h1 h2
+    simpa only [termOf,map_map,Function.comp_def,incident] using Nat.add_le_add h1 h2
+  · rw [length_map]
+    exact (finrank_prefix_le_slots (K := K) base allPairs).trans countP_le_length
+  · have ht := placed_length_eq_activeCount basis
+    rw [← hseq, hm, length_append, length_cons] at ht
+    simpa only [length_reverse,length_map,add_assoc] using ht
 
 end Sidorenko

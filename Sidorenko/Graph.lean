@@ -1,7 +1,7 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
 import Mathlib.Data.List.Basic
 
-/- Modified January 1, 2027. Twenty-two lead pairs, then six disjoint pairs. -/
+/- Modified January 1, 2027. Pairs in descending order of endpoint degree sum. -/
 namespace Sidorenko
 
 abbrev Point := Fin 13
@@ -39,10 +39,10 @@ theorem separation_eq : sortedPairs.map (separationNumerator cuts) =
 
 /-- The order used in the sequential count. -/
 def allowed : List Pair := [
-  (1,7), (1,9), (9,12), (8,9), (3,11), (1,12), (10,11), (8,12), (0,9),
-  (4,9), (6,8), (1,3), (5,11), (2,3), (6,11), (4,11), (1,10), (3,10),
-  (0,3), (6,7), (2,4), (5,7),
-  (8,11), (0,1), (6,12), (3,4), (7,10), (2,9)]
+  (1,9), (3,11), (1,3), (1,7), (9,12), (8,9), (1,12),
+  (10,11), (4,9), (6,11), (4,11), (1,10), (3,10), (8,11),
+  (3,4), (0,9), (2,3), (0,3), (0,1), (2,9), (8,12),
+  (6,8), (5,11), (6,7), (6,12), (7,10), (2,4), (5,7)]
 
 theorem allowed_perm : allowed.Perm
     (sortedPairs.filter (fun e => separationNumerator cuts e == 1)) := by decide

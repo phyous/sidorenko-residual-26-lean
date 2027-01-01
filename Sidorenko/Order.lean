@@ -5,23 +5,32 @@ import Sidorenko.Sequence
 namespace Sidorenko
 open List
 
-def tailPairs : List Pair := [(8,11), (0,1), (6,12), (3,4), (7,10), (2,9)]
-def late (e : Pair) : Bool := tailPairs.contains e
-def terminal (D m : Nat) (e : Pair) : Bool := decide (D ≤ m + 20) && late e
-def earlier (e : Pair) := allowed.idxOf e
+/-- Keep the option of a terminal orthogonal-complement cap in the generic
+counting code, but the sparse-regime proof needs no such cap. -/
+def terminal (_D _m : Nat) (_e : Pair) : Bool := false
 def twiceRev (es : List Pair) := es.reverse.flatMap (fun e => [e,e])
 def same (e : Pair) (ls : List Pair) := (ls.map (own e)).sum
-
-theorem edgeData : allowed.all (fun e =>
-    (late e || decide (2 * earlier e + 2 * degree e.1 + 2 * degree e.2 ≤ 54)) &&
-    (decide (2 * degree e.1 + 2 * degree e.2 ≤ 24))) = true := by decide
-
-theorem lateCount : allowed.countP late = 6 := by decide
+def hit (e f : Pair) := incident e.1 f + incident e.2 f
+def overlap (e : Pair) (ls : List Pair) := (ls.map (fun f => hit e f - 1)).sum
+def load (e : Pair) (ls : List Pair) := (ls.map (hit e)).sum
 
 def checkAt (later : List Pair) (e : Pair) (base : List Pair) : Bool :=
-  decide (base.length ≤ 2 * earlier e + 1) &&
-  decide (same e later ≤ 1) &&
-  (!late e || later.all fun f => decide (incident e.1 f + incident e.2 f ≤ 2 * own e f))
+  decide (load e base + (later.map (incident e.1)).sum ≤ 16) &&
+  decide (load e base + (later.map (incident e.2)).sum ≤ 16) &&
+  decide (load e base + overlap e later ≤ 18) &&
+  decide (overlap e base + overlap e later ≤ 1)
+
+theorem load_le (e : Pair) (ls : List Pair) : load e ls ≤ ls.length + overlap e ls := by
+  unfold load overlap
+  induction ls with
+  | nil => simp
+  | cons f ls ih =>
+    simp only [List.map_cons,List.sum_cons,List.length_cons]
+    omega
+
+theorem load_eq (e : Pair) (ls : List Pair) :
+    load e ls = (ls.map (incident e.1)).sum + (ls.map (incident e.2)).sum := by
+  exact map_sum_add ls (incident e.1) (incident e.2)
 
 def checkOrder (later : List Pair) : List Pair → Bool
 | [] => true
@@ -45,12 +54,13 @@ theorem checkAt_of_split (a b c : List Pair) (e : Pair)
 theorem checkAt_sub {a b A B : List Pair} {e : Pair}
     (ha : a <+ A) (hb : b <+ B) (h : checkAt A e B = true) :
     checkAt a e b = true := by
-  simp only [checkAt, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, all_eq_true] at h ⊢
-  have hs : same e a ≤ same e A := by
-    unfold same
-    exact (ha.map (own e)).sum_le_sum (fun _ _ => Nat.zero_le _)
-  exact ⟨⟨hb.length_le.trans h.1.1, hs.trans h.1.2⟩,
-    h.2.imp_right fun ht f hf => ht f (ha.subset hf)⟩
+  simp only [checkAt, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  have h1 := (ha.map (incident e.1)).sum_le_sum (fun _ _ => Nat.zero_le _)
+  have h2 := (ha.map (incident e.2)).sum_le_sum (fun _ _ => Nat.zero_le _)
+  have h3 : load e b ≤ load e B := (hb.map _).sum_le_sum (fun _ _ => Nat.zero_le _)
+  have h4 : overlap e b ≤ overlap e B := (hb.map _).sum_le_sum (fun _ _ => Nat.zero_le _)
+  have h5 : overlap e a ≤ overlap e A := (ha.map _).sum_le_sum (fun _ _ => Nat.zero_le _)
+  omega
 
 variable {V : Type*}
 

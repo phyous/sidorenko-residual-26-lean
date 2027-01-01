@@ -11,8 +11,10 @@ the respective upstream repositories. This distribution includes
 * A modified version of Priyam Awasthi's SpansBridge.lean split across
   Setup, Plans, Exponents and SpansBridge. The upstream lakefile.toml
   and lean-toolchain are included unchanged.
-* New ordering, terminal-step subspace caps, cross-charges, profile
-  transfer, weighted theorem and audit.
+* New ordering, sparse-regime charges, conditional subspace moment,
+  large intersection control, vertex elimination, weighted theorem and
+  audit. Bridge/Rare.lean generalizes OpenAI's intersection bound from
+  SubspaceCounts.lean.
 
 Pinned sources are linked in README.md.
 

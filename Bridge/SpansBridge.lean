@@ -29,20 +29,20 @@ theorem one_le_lagrangianConstant (D : ℕ) : (1 : ℝ) ≤ lagrangianConstant D
   nlinarith
 
 /-- Cardinality with an additional two powers of the field size per active pair. -/
-theorem nondirectPairProfile_card_bound_26_with_gain
+theorem nondirectPairProfile_card_bound_sparse_8
     (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2 * D = finrank K E)
     (h : Fin 33 → ℕ) (hh : ∀ e, h e = 0 ∨ h e = 2)
     (hsupp : ∀ e, separationCount e = 1 ∨ h e = 0)
-    (hD26 : 26 ≤ D) :
+    (hSparse : (activePairs h).length + 9 ≤ D) :
     (Nat.card (NonDirectPairProfile ω h) : ℝ) ≤
       bridgeFactor * (lagrangianConstant D) ^ 13 *
         (Nat.card (SymplecticLagrangian ω) : ℝ) ^ 13 *
-        (Fintype.card K : ℝ) ^ (-(D : ℝ) + (26 - 2 * ((activePairs h).length : ℝ))) := by
+        (Fintype.card K : ℝ) ^ (-(D : ℝ) + (8 - 2 * ((activePairs h).length : ℝ))) := by
   classical
   let es := (slotEdges h).reverse
   let m := (activePairs h).length
-  let C : ℝ := 26 - 2 * (m : ℝ)
+  let C : ℝ := 8 - 2 * (m : ℝ)
   change _ ≤ _ * (Fintype.card K : ℝ) ^ (-(D : ℝ) + C)
   have hm_le : m ≤ 28 := activePairs_length_le h
   have hes_len : es.length = 2 * m := by
@@ -200,8 +200,8 @@ theorem nondirectPairProfile_card_bound_26_with_gain
       have hexp_id := plan_exp_identity ω m hD hpsort hmat₀
       have hres_eq := matchesPlan_residualSum ω D m hmat₀ hpsort
       have ht : ((Sidorenko.termsAfter K [] xs₀).map (Sidorenko.fee D m)).sum ≤
-          2 * (m : ℤ) - D + 26 := Sidorenko.fee_bound D m (toOptionBasis ω h L₀ b₀)
-            hD26 (placedActiveCount_toOptionBasis ω h L₀ b₀)
+          2 * (m : ℤ) - D + 8 := Sidorenko.fee_bound D m (toOptionBasis ω h L₀ b₀)
+            hSparse (placedActiveCount_toOptionBasis ω h L₀ b₀)
             (defect_pos_of_nondirect ω h hh hsupp L₀ b₀)
       rw [hres_eq] at ht
       have htr_real :
