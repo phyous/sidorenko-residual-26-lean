@@ -1,0 +1,67 @@
+Sidorenko weighted profile bound
+================================
+January 1, 2027
+
+Apache License, Version 2.0. See LICENSE. The original notices below describe
+the respective upstream repositories. This distribution includes
+
+* 16 unmodified files from openai/math, lean/OAI/Combinatorics/Sidorenko.
+* Three unmodified files Rank, Reverse, Sequence from Max Petersen,
+  plus a reordered Graph and adapted excerpts in Order and Charges.
+* A modified version of Priyam Awasthi's SpansBridge.lean split across
+  Setup, Plans, Exponents and SpansBridge. The upstream lakefile.toml
+  and lean-toolchain are included unchanged.
+* New ordering, terminal-step subspace caps, cross-charges, profile
+  transfer, weighted theorem and audit.
+
+Pinned sources are linked in README.md.
+
+----- Original mvp593/math root NOTICE -----
+Mathematical Discoveries, New Records & Lean 4 Proofs
+Copyright (c) 2026 Max Petersen (@mvp593)
+https://github.com/mvp593/math
+
+This repository contains original mathematical bounds, constructions,
+certificates, and Lean 4 formalizations authored by Max Petersen (@mvp593).
+
+Under Section 4(d) of the Apache License, Version 2.0, derivative works and
+redistributions of files from this repository must retain this NOTICE file and
+preserve existing copyright and attribution headers in source files.
+
+Upstream attributions for inherited problem statements, libraries, and prior
+mathematical constructions (including OpenAI's openai/math, Mathlib, and
+community refinement repositories) are preserved in each problem subdirectory's
+README, LICENSE, and NOTICE files.
+
+----- Original mvp593/math sidorenko/NOTICE -----
+Sidorenko residual bound
+
+Based on prior work by floration (C=33 argument), Rohan Arun (sequential count), and the OpenAI Sidorenko counterexample manuscript; see README.md for references.
+
+----- Original priyam-awasthi/sidorenko-spans-bridge NOTICE -----
+Sidorenko Spans Bridge
+=======================
+
+This repository connects the sequential residual bound `R ≤ 28·d` from
+`mvp593/math` directly to OpenAI's exact `NonDirectPairProfile` cardinality
+bound from `OAI/Combinatorics/Sidorenko/Spans.lean`.
+
+Third-party Apache-2.0 components included verbatim:
+
+1. `OAI/Combinatorics/Sidorenko/*.lean` (16 files, `Basic.lean` through `Spans.lean`)
+   Source: https://github.com/openai/math
+   Commit: 0364b3e06d1c3b91010358658966a9ae79491f15
+   License: Apache-2.0
+   Lean toolchain: v4.34.1 (Mathlib d13f23b723b8a846827a245b89c10fc7d3f11612)
+
+2. `Sidorenko/*.lean` (7 files: `Graph`, `Rank`, `Reverse`, `Sequence`,
+   `Certificate`, `ResidualBridge`, `GenericBasis`)
+   Source: https://github.com/mvp593/math (`sidorenko/`)
+   Commit: 3f309eba52c836952c365f53dd500d0b35ece628
+   Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0.
+   Based on prior work by floration (C=33 argument), Rohan Arun (C=189
+   sequential type-sequence counting framework), and the OpenAI Sidorenko
+   counterexample manuscript.
+
+New files in this repository (`Bridge/SpansBridge.lean`, `Audit.lean`,
+`checks/*.py`) are licensed under Apache-2.0.
