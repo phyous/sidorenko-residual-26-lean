@@ -1,4 +1,5 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Revised January 1, 2027. Order the selected edges by their degree sums. -/
 import Sidorenko.Graph
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -182,10 +183,47 @@ def pairSlots (basis : Pair → Option (V × V)) (e : Pair) : List (Entry V) :=
   | none => []
   | some (u,w) => [(e,u),(e,w)]
 
-/-- Active pairs in the fixed enumeration, each with u followed by w in
-chronological order. `placed` reverses this for the prefix recursion. -/
+def deg (es : List Pair) (v : Point) := es.countP (touches v)
+
+def score (es : List Pair) (e : Pair) := deg es e.1 + deg es e.2
+
+def ordered (es : List Pair) : List Pair :=
+  es.mergeSort fun e f => score es e ≥ score es f
+
+theorem ordered_perm (es : List Pair) : (ordered es).Perm es := List.mergeSort_perm _ _
+
+def roster (basis : Pair → Option (V × V)) : List Pair :=
+  ordered (allowed.filter fun e => (basis e).isSome)
+
+theorem roster_nodup (basis : Pair → Option (V × V)) : (roster basis).Nodup :=
+  (ordered_perm _).symm.nodup (allowed_nodup.filter _)
+
+theorem roster_active (basis : Pair → Option (V × V)) {e : Pair} (he : e ∈ roster basis) :
+    e ∈ allowed ∧ (basis e).isSome :=
+  List.mem_filter.mp ((ordered_perm _).mem_iff.mp he)
+
+/-- Each active pair contributes two vectors, in decreasing order of the
+degree sum in the active graph. Stored in reverse for prefix recursion. -/
 def placed (basis : Pair → Option (V × V)) : List (Entry V) :=
-  (allowed.flatMap (pairSlots basis)).reverse
+  ((roster basis).flatMap (pairSlots basis)).reverse
+
+theorem placed_perm (basis : Pair → Option (V × V)) :
+    (placed basis).Perm (allowed.flatMap (pairSlots basis)).reverse := by
+  have hs (l : List Pair) :
+      (l.filter fun e => (basis e).isSome).flatMap (pairSlots basis) =
+      l.flatMap (pairSlots basis) := by
+    induction l with
+    | nil => rfl
+    | cons e l ih =>
+      cases hb : basis e <;>
+        simp only [List.filter_cons,hb,Option.isSome_none, Option.isSome_some,
+          Bool.false_eq_true,↓reduceIte,List.flatMap_cons,ih]
+      simp [pairSlots,hb]
+  unfold placed roster
+  apply (List.reverse_perm _).trans
+  refine List.Perm.trans ?_ (List.reverse_perm _).symm
+  apply ((ordered_perm _).flatMap_right (pairSlots basis)).trans
+  rw [hs]
 
 theorem flatMap_pairSlots_length (basis : Pair → Option (V × V))
     (es : List Pair)
@@ -206,13 +244,11 @@ theorem placed_length_of_complete (basis : Pair → Option (V × V))
     (hcomplete : ∀ e ∈ allowed, ∃ u w, basis e = some (u,w)) :
     (placed basis).length = 56 := by
   have hlen := flatMap_pairSlots_length basis allowed hcomplete
-  unfold placed
-  rw [List.length_reverse, hlen, allowed_length]
+  rw [(placed_perm basis).length_eq, List.length_reverse, hlen, allowed_length]
 
 theorem placed_member_edge_allowed (basis : Pair → Option (V × V))
     (ex : Entry V) (h : ex ∈ placed basis) : ex.1 ∈ allowed := by
-  unfold placed at h
-  rw [List.mem_reverse] at h
+  rw [(placed_perm basis).mem_iff,List.mem_reverse] at h
   rcases List.mem_flatMap.mp h with ⟨e,he,hblock⟩
   cases hb : basis e with
   | none => simp [pairSlots, hb] at hblock
@@ -272,8 +308,7 @@ theorem allowed_pair_count (e : Pair) :
 
 theorem placed_pair_slots (basis : Pair → Option (V × V)) (e : Pair) :
     (placed basis).countP (fun ex => ex.1 = e) ≤ 2 := by
-  unfold placed
-  rw [List.countP_reverse]
+  rw [(placed_perm basis).countP_eq _,List.countP_reverse]
   have h := flatMap_pairSlots_count basis allowed e
   have ha := allowed_pair_count e
   omega
@@ -306,8 +341,8 @@ theorem flatMap_pairSlots_touches_count (basis : Pair → Option (V × V))
 
 theorem placed_slots (basis : Pair → Option (V × V)) (a : Point) :
     (placed basis).countP (fun ex => touches a ex.1) ≤ 2 * degree a := by
-  unfold placed degree
-  rw [List.countP_reverse]
+  unfold degree
+  rw [(placed_perm basis).countP_eq _,List.countP_reverse]
   have h := flatMap_pairSlots_touches_count basis allowed a
   exact h
 

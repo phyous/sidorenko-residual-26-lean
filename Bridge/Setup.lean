@@ -328,23 +328,19 @@ theorem activePairs_length_le (h : Fin 33 → ℕ) : (activePairs h).length ≤ 
   (List.length_filter_le _ _).trans_eq Sidorenko.allowed_length
 
 def slotEdges (h : Fin 33 → ℕ) : List Sidorenko.Pair :=
-  (activePairs h).flatMap fun e => [e, e]
+  Sidorenko.dup (Sidorenko.ordered (activePairs h))
 
 theorem slotEdges_length (h : Fin 33 → ℕ) :
     (slotEdges h).length = 2 * (activePairs h).length := by
-  unfold slotEdges
-  induction activePairs h with
-  | nil => simp
-  | cons e es ih =>
-    simp [List.flatMap_cons, ih]
-    omega
+  rw [slotEdges,(Sidorenko.dup_facts (0,1) _).1, (Sidorenko.ordered_perm _).length_eq]
 
 theorem slotEdges_mem_allowed {h : Fin 33 → ℕ} {e : Sidorenko.Pair}
     (he : e ∈ slotEdges h) : e ∈ Sidorenko.allowed := by
-  unfold slotEdges at he
-  rcases List.mem_flatMap.mp he with ⟨f, hf, hmem⟩
+  unfold slotEdges Sidorenko.dup at he
+  rcases List.mem_flatMap.mp he with ⟨f,hf,hmem⟩
+  have hfa := activePairs_mem_allowed ((Sidorenko.ordered_perm _).mem_iff.mp hf)
   simp at hmem
-  rcases hmem with rfl | rfl <;> exact activePairs_mem_allowed hf
+  rcases hmem with rfl | rfl <;> exact hfa
 
 section SpanHelpers
 variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
@@ -496,54 +492,39 @@ noncomputable def toOptionBasis (h : Fin 33 → ℕ) (L : NonDirectPairProfile �
     (b : ValidBasis ω h L) (e : Sidorenko.Pair) : Option (E × E) :=
   if he : e ∈ activePairs h then some (b ⟨e, he⟩).val else none
 
+theorem roster_toOptionBasis (h : Fin 33 → ℕ) (L : NonDirectPairProfile ω h)
+    (b : ValidBasis ω h L) :
+    Sidorenko.roster (toOptionBasis ω h L b) = Sidorenko.ordered (activePairs h) := by
+  unfold Sidorenko.roster
+  apply congrArg Sidorenko.ordered
+  unfold activePairs
+  apply List.filter_congr
+  intro e he
+  by_cases h₂ : h (pairIndex e) = 2
+  · have hm : e ∈ activePairs h := List.mem_filter.mpr ⟨he, by simp [h₂]⟩
+    simp [toOptionBasis, hm, h₂]
+  · have hn : e ∉ activePairs h := fun hm => h₂ (activePairs_h_eq_two hm)
+    simp [toOptionBasis, hn, h₂]
+
 theorem placed_toOptionBasis_map_fst (h : Fin 33 → ℕ) (L : NonDirectPairProfile ω h)
     (b : ValidBasis ω h L) :
     (Sidorenko.placed (toOptionBasis ω h L b)).map Prod.fst = (slotEdges h).reverse := by
-  unfold Sidorenko.placed
-  rw [flatMap_pairSlots_filter Sidorenko.allowed
-    (fun e => h (pairIndex e) == 2) (toOptionBasis ω h L b)]
-  · have hmap := flatMap_pairSlots_map_fst (activePairs h) (toOptionBasis ω h L b)
-      (fun e he => by simp [toOptionBasis, he])
-    rw [List.map_reverse]
-    exact congrArg List.reverse hmap
-  · intro e he hfalse
-    have hnot : e ∉ activePairs h := by
-      intro hm
-      have ht := (List.mem_filter.mp hm).2
-      rw [hfalse] at ht
-      cases ht
-    simp [toOptionBasis, hnot]
+  have ht := Sidorenko.placed_edges (toOptionBasis ω h L b)
+  rw [roster_toOptionBasis,List.map_reverse] at ht
+  exact List.reverse_injective (by rw [List.reverse_reverse]; exact ht)
 
 theorem placedActiveCount_toOptionBasis (h : Fin 33 → ℕ) (L : NonDirectPairProfile ω h)
     (b : ValidBasis ω h L) :
     Sidorenko.placedActiveCount (toOptionBasis ω h L b) = (activePairs h).length := by
-  unfold Sidorenko.placedActiveCount activePairs
-  have hcongr : ∀ es : List Sidorenko.Pair,
-      (∀ e ∈ es, e ∈ Sidorenko.allowed) →
-      es.countP (fun e => (toOptionBasis ω h L b e).isSome) =
-        es.countP (fun e => h (pairIndex e) == 2) := by
-    intro es hes
-    induction es with
-    | nil => rfl
-    | cons e es ih =>
-      have hmem := hes e List.mem_cons_self
-      have htail := ih (fun f hf => hes f (List.mem_cons_of_mem _ hf))
-      have hopt : (toOptionBasis ω h L b e).isSome = (h (pairIndex e) == 2) := by
-        by_cases h2 : h (pairIndex e) = 2
-        · have hm : e ∈ activePairs h := List.mem_filter.mpr ⟨hmem, by simp [h2]⟩
-          simp [toOptionBasis, hm, h2]
-        · have hn : e ∉ activePairs h := fun hm => h2 (activePairs_h_eq_two hm)
-          simp [toOptionBasis, hn, h2]
-      simp only [List.countP_cons, hopt, htail]
-  rw [hcongr Sidorenko.allowed (fun _ he => he), List.countP_eq_length_filter]
+  rw [← Sidorenko.roster_size,roster_toOptionBasis]
+  exact (Sidorenko.ordered_perm _).length_eq
 
 theorem mem_placed_toOptionBasis_iff (h : Fin 33 → ℕ) (L : NonDirectPairProfile ω h)
     (b : ValidBasis ω h L) (ex : Sidorenko.Entry E) :
     ex ∈ Sidorenko.placed (toOptionBasis ω h L b) ↔
       ∃ he : ex.1 ∈ activePairs h,
         ex.2 = (b ⟨ex.1, he⟩).val.1 ∨ ex.2 = (b ⟨ex.1, he⟩).val.2 := by
-  unfold Sidorenko.placed
-  rw [List.mem_reverse, List.mem_flatMap]
+  rw [(Sidorenko.placed_perm _).mem_iff,List.mem_reverse,List.mem_flatMap]
   constructor
   · rintro ⟨e, _he, hslot⟩
     by_cases hact : e ∈ activePairs h

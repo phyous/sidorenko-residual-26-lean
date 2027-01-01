@@ -10,7 +10,7 @@ def bank (D m : Nat) (ls : List Pair) : List Pair → Int
   | [] => 0
   | e::es => bill D m e ls + bank D m (e::ls) es
 
-def bonus (D m : Nat) : Int := max 0 ((D : Int) - m - 8)
+def bonus (D m : Nat) : Int := max 0 ((D : Int) - m - 5)
 
 theorem same_nil_of_notMem (e : Pair) (ls : List Pair) (h : e ∉ ls) :
     same e ls = 0 := by
@@ -56,12 +56,12 @@ theorem bank_pairs (basis : Pair → Option (V × V))
       omega
 
 theorem bank_placed (basis : Pair → Option (V × V))
-    (D m : Nat) (hm : placedActiveCount basis = m) (hD : m+9 ≤ D) :
-    bank D m [] ((placed basis).map Prod.fst) ≤ 2 * (m : Int) - D + 8 + bonus D m := by
-  have hb := bank_pairs basis D m allowed.reverse [] (nodup_reverse.mpr allowed_nodup) (by simp)
+    (D m : Nat) (hm : placedActiveCount basis = m) (hD : m+6 ≤ D) :
+    bank D m [] ((placed basis).map Prod.fst) ≤ 2 * (m : Int) - D + 5 + bonus D m := by
+  have hb := bank_pairs basis D m (roster basis).reverse [] (nodup_reverse.mpr (roster_nodup basis)) (by simp)
   rw [reversePairEntries_reverse_eq_placed, countP_reverse] at hb
-  unfold placedActiveCount at hm
-  rw [hm] at hb
+  have hlen := (roster_size basis).trans hm
+  have hc : (roster basis).countP (fun e => (basis e).isSome) ≤ m := hlen ▸ countP_le_length
   unfold bonus
   omega
 

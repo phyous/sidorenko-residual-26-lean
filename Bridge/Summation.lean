@@ -34,7 +34,7 @@ local notation "N" => (Nat.card (Lag ω) : ℝ)
 
 /-- Actual pair-profile cardinality, including profiles with independent spaces. -/
 theorem pair_bound {D : ℕ} (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nondegenerate)
-    (hD : 2*D = finrank K E) (hd : 8 ≤ D)
+    (hD : 2*D = finrank K E) (hd : 5 ≤ D)
     (h : Fin 33 → ℕ) (hh : ∀ e, h e = 0 ∨ h e = 2) :
     (Nat.card (PairDimProfile ω h) : ℝ) ≤
       bridgeFactor * (lagrangianConstant D)^13 * N^13 *

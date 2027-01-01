@@ -1,7 +1,7 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
 import Mathlib.Data.List.Basic
 
-/- Modified January 1, 2027. Pairs in descending order of endpoint degree sum. -/
+/- Modified January 1, 2027. Host pairs reordered. The proof sorts every support separately. -/
 namespace Sidorenko
 
 abbrev Point := Fin 13
@@ -37,7 +37,7 @@ def sortedPairs : List Pair := (List.finRange 13).flatMap fun a =>
 theorem separation_eq : sortedPairs.map (separationNumerator cuts) =
     sortedPairs.map (separationNumerator archiveCuts) := by decide
 
-/-- The order used in the sequential count. -/
+/-- The host order before sorting the active support. -/
 def allowed : List Pair := [
   (1,9), (3,11), (1,3), (1,7), (9,12), (8,9), (1,12),
   (10,11), (4,9), (6,11), (4,11), (1,10), (3,10), (8,11),

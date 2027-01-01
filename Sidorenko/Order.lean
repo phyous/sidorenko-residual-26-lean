@@ -1,117 +1,156 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
-/- January 1, 2027. Apache-2.0. See LICENSE and NOTICE. -/
-import Sidorenko.Sequence
+/- Revised January 1, 2027. Dynamic degree order, union-slot test. -/
+import Sidorenko.Schedule
 
 namespace Sidorenko
 open List
 
-/-- Keep the option of a terminal orthogonal-complement cap in the generic
-counting code, but the sparse-regime proof needs no such cap. -/
 def terminal (_D _m : Nat) (_e : Pair) : Bool := false
-def twiceRev (es : List Pair) := es.reverse.flatMap (fun e => [e,e])
 def same (e : Pair) (ls : List Pair) := (ls.map (own e)).sum
-def hit (e f : Pair) := incident e.1 f + incident e.2 f
-def overlap (e : Pair) (ls : List Pair) := (ls.map (fun f => hit e f - 1)).sum
-def load (e : Pair) (ls : List Pair) := (ls.map (hit e)).sum
+def cover (e : Pair) (ls : List Pair) :=
+  ls.countP fun f => touches e.1 f || touches e.2 f
+def dup (es : List Pair) := es.flatMap (fun e => [e,e])
 
-def checkAt (later : List Pair) (e : Pair) (base : List Pair) : Bool :=
-  decide (load e base + (later.map (incident e.1)).sum ≤ 16) &&
-  decide (load e base + (later.map (incident e.2)).sum ≤ 16) &&
-  decide (load e base + overlap e later ≤ 18) &&
-  decide (overlap e base + overlap e later ≤ 1)
+def goodSlot (m : Nat) (A : List Pair) (e : Pair) (B : List Pair) :=
+  cover e A + deg B e.1 ≤ m + 5 ∧
+  cover e A + deg B e.2 ≤ m + 5 ∧
+  A.length + cover e A + deg B e.1 + deg B e.2 ≤ 2*m + 10
 
-theorem load_le (e : Pair) (ls : List Pair) : load e ls ≤ ls.length + overlap e ls := by
-  unfold load overlap
-  induction ls with
-  | nil => simp
-  | cons f ls ih =>
-    simp only [List.map_cons,List.sum_cons,List.length_cons]
-    omega
+theorem slotParts (G A B : List Pair) (e : Pair) (hs : A ++ e::B = dup G) :
+    ∃ P Q, G = P++e::Q ∧
+      (A = dup P ∧ B = e::dup Q ∨ A = dup P ++ [e] ∧ B = dup Q) := by
+  induction G generalizing A with
+  | nil => simp [dup] at hs
+  | cons f G ih =>
+    change A ++ e :: B = f::f::dup G at hs
+    rcases A with _|⟨a,_|⟨b,A⟩⟩
+    · simp only [nil_append,cons.injEq] at hs
+      obtain ⟨rfl,rfl⟩ := hs
+      exact ⟨[],G,rfl,Or.inl ⟨rfl,rfl⟩⟩
+    · simp only [cons_append,nil_append,cons.injEq] at hs
+      obtain ⟨rfl,rfl,rfl⟩ := hs
+      exact ⟨[],G,rfl,Or.inr ⟨rfl,rfl⟩⟩
+    simp only [cons_append,cons.injEq] at hs
+    obtain ⟨rfl,rfl,hs⟩ := hs
+    obtain ⟨P,Q,rfl,h⟩ := ih A hs
+    refine ⟨_::P,Q,rfl,?_⟩
+    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · exact Or.inl ⟨rfl,rfl⟩
+    · exact Or.inr ⟨rfl,rfl⟩
 
-theorem load_eq (e : Pair) (ls : List Pair) :
-    load e ls = (ls.map (incident e.1)).sum + (ls.map (incident e.2)).sum := by
-  exact map_sum_add ls (incident e.1) (incident e.2)
+theorem dup_facts (e : Pair) (P : List Pair) :
+    (dup P).length = 2 * P.length ∧
+    (∀ v : Point, deg (dup P) v = 2 * deg P v) ∧
+    cover e (dup P) ≤ 2 * deg P e.1 + 2 * deg P e.2 := by
+  induction P with
+  | nil => simp [dup,cover,deg]
+  | cons f P ih =>
+    obtain ⟨hlen,hdeg,hcover⟩ := ih
+    have h : dup (f::P) = f::f::dup P := rfl
+    rw [h]
+    refine ⟨by rw [length_cons,length_cons,hlen,length_cons]; omega,?_,?_⟩
+    · intro v
+      rw [deg_cons,deg_cons,deg_cons,hdeg]
+      omega
+    · rw [deg_cons,deg_cons]
+      unfold cover at *
+      cases hx : touches e.1 f <;> cases hy : touches e.2 f <;>
+        simp [incident,hx,hy] <;> omega
 
-def checkOrder (later : List Pair) : List Pair → Bool
-| [] => true
-| e::base => checkAt later e base && checkOrder (e::later) base
+variable {V : Type*} [AddCommGroup V]
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 3000000 in
-theorem fullOrder : checkOrder [] (twiceRev allowed) = true := by decide
+def placedActiveCount (basis : Pair → Option (V × V)) : Nat :=
+  allowed.countP fun e => (basis e).isSome
 
-theorem checkAt_of_split (a b c : List Pair) (e : Pair)
-    (h : checkOrder a (b ++ e::c) = true) :
-    checkAt (b.reverse ++ a) e c = true := by
-  induction b generalizing a with
-  | nil =>
-    rw [nil_append, checkOrder, Bool.and_eq_true] at h
-    simpa using h.1
-  | cons f b ih =>
-    rw [cons_append, checkOrder, Bool.and_eq_true] at h
-    simpa using ih (f::a) h.2
+theorem roster_size (basis : Pair → Option (V × V)) :
+    (roster basis).length = placedActiveCount basis := by
+  rw [placedActiveCount,countP_eq_length_filter]
+  exact (ordered_perm _).length_eq
 
-theorem checkAt_sub {a b A B : List Pair} {e : Pair}
-    (ha : a <+ A) (hb : b <+ B) (h : checkAt A e B = true) :
-    checkAt a e b = true := by
-  simp only [checkAt, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
-  have h1 := (ha.map (incident e.1)).sum_le_sum (fun _ _ => Nat.zero_le _)
-  have h2 := (ha.map (incident e.2)).sum_le_sum (fun _ _ => Nat.zero_le _)
-  have h3 : load e b ≤ load e B := (hb.map _).sum_le_sum (fun _ _ => Nat.zero_le _)
-  have h4 : overlap e b ≤ overlap e B := (hb.map _).sum_le_sum (fun _ _ => Nat.zero_le _)
-  have h5 : overlap e a ≤ overlap e A := (ha.map _).sum_le_sum (fun _ _ => Nat.zero_le _)
-  omega
+theorem roster_order (basis : Pair → Option (V × V)) :
+    (roster basis).Pairwise (fun f e => score (roster basis) e ≤ score (roster basis) f) := by
+  let G := allowed.filter fun e => (basis e).isSome
+  let le : Pair → Pair → Bool := fun e f => decide (score G e ≥ score G f)
+  have ht : ∀ x y z, le x y → le y z → le x z := by simp [le]; grind
+  have ha : ∀ x y, le x y || le y x := by simp [le]; grind
+  have he (e : Pair) : score (roster basis) e = score G e := by
+    unfold score deg roster
+    rw [(ordered_perm _).countP_eq _,(ordered_perm _).countP_eq _]
+  simp_rw [he]
+  have hi := List.pairwise_mergeSort ht ha G
+  simp only [le,decide_eq_true_eq] at hi
+  exact hi
 
-variable {V : Type*}
+theorem placed_edges (basis : Pair → Option (V × V)) :
+    (placed basis).reverse.map Prod.fst = dup (roster basis) := by
+  rw [placed,reverse_reverse]
+  suffices ∀ G : List Pair, G ⊆ roster basis →
+      (G.flatMap (pairSlots basis)).map Prod.fst = dup G from this _ (fun _ h => h)
+  intro G
+  induction G with
+  | nil => simp [dup]
+  | cons e G ih =>
+    intro hs
+    specialize ih (fun f hf => hs (mem_cons_of_mem e hf))
+    have hb := (roster_active basis (hs (mem_cons_self ..))).2
+    cases hx : basis e with
+    | none => simp [hx] at hb
+    | some pair =>
+      rw [flatMap_cons,map_append,ih]
+      rcases pair with ⟨x,y⟩
+      simp [pairSlots,hx,dup]
 
-theorem placed_sub (basis : Pair → Option (V × V)) :
-    (placed basis).map Prod.fst <+ twiceRev allowed := by
-  unfold placed twiceRev
-  rw [map_reverse]
-  suffices ∀ es : List Pair,
-      ((es.flatMap (pairSlots basis)).map Prod.fst).reverse <+
-        es.reverse.flatMap (fun e => [e,e]) from this allowed
-  intro es
-  induction es with
-  | nil => exact Sublist.slnil
-  | cons e es ih =>
-    rw [flatMap_cons, map_append, reverse_append, reverse_cons, flatMap_append]
-    apply ih.append
-    cases h : basis e with
-    | none => simp [pairSlots, h]
-    | some pair => simp [pairSlots, h]
+theorem placed_length_eq_activeCount (basis : Pair → Option (V × V)) :
+    (placed basis).length = 2 * placedActiveCount basis := by
+  have hb := congrArg List.length (placed_edges basis)
+  simpa only [length_map,length_reverse,(dup_facts (0,1) _).1, roster_size] using hb
 
 theorem slotCheck (basis : Pair → Option (V × V))
     (later base : List (Entry V)) (e : Pair) (x : V)
     (h : later ++ (e,x)::base = placed basis) :
-    checkAt (later.map Prod.fst).reverse e (base.map Prod.fst) = true := by
-  have hc := placed_sub basis
-  rw [←h, map_append, map_cons] at hc
-  obtain ⟨A,B,hAB,hA,hB⟩ := append_sublist_iff.mp hc
-  obtain ⟨Q,R,hQR,hQ,hR⟩ := cons_sublist_iff.mp hB
-  obtain ⟨P,T,hPT⟩ := append_of_mem hQ
-  have hf := fullOrder
-  rw [hAB,hQR,hPT,append_assoc,cons_append,←append_assoc] at hf
-  have hg := checkAt_of_split [] (A++P) (T++R) e hf
-  rw [append_nil] at hg
-  exact checkAt_sub (sublist_append_of_sublist_left hA).reverse
-    (sublist_append_of_sublist_right hR) hg
+    goodSlot (placedActiveCount basis) (base.map Prod.fst).reverse e
+      (later.map Prod.fst).reverse := by
+  have hed := placed_edges basis
+  rw [← h,reverse_append,reverse_cons,map_append,map_append,map_reverse,map_reverse,
+    map_cons,map_nil,append_assoc,singleton_append] at hed
+  obtain ⟨P,Q,hg,hslot⟩ := slotParts _ _ _ _ hed
+  let R := P ++ [e]
+  have heq : roster basis = R++Q := by rw [hg]; simp [R]
+  have hn := roster_nodup basis
+  have ha : roster basis ⊆ allowed := fun _ hf => (roster_active basis hf).1
+  have ho := roster_order basis
+  have hm := roster_size basis
+  rw [heq] at hn ha ho hm
+  have hr : ∀ f ∈ R, score (R++Q) e ≤ score (R++Q) f := by
+    rw [show R++Q = P++e::Q by simp [R]] at ho ⊢
+    intro f hf
+    rcases List.mem_append.mp hf with hf|hf
+    · exact (List.pairwise_append.mp ho).2.2 f hf e (mem_cons_self ..)
+    · simp only [List.mem_singleton] at hf
+      exact le_of_eq (by rw [hf])
+  have hd := double_limit hn (by simp [R]) ha hr
+  have he : incident e.1 e = 1 ∧ incident e.2 e = 1 := by simp [incident,touches]
+  have hl : 1 ≤ deg (R++Q) e.1 := by
+    simp only [R,deg_append,deg_cons,he.1]; omega
+  have hr' : 1 ≤ deg (R++Q) e.2 := by
+    simp only [R,deg_append,deg_cons,he.2]; omega
+  have hsub : R ⊆ R++Q := fun _ hf => mem_append_left _ hf
+  have hs := single_limit (nodup_append.mp hn).1 hn hsub ha e.1 e.2 hl hr
+  have ht := single_limit (nodup_append.mp hn).1 hn hsub ha e.2 e.1 hr'
+    (fun f hf => by rw [Nat.add_comm]; exact hr f hf)
+  have hnil (v : Point) : deg [] v = 0 := rfl
+  simp only [R,length_append,length_cons,length_nil,score,deg_append,deg_cons,he.1,he.2,
+    hnil] at hd hs ht hm
+  obtain ⟨hP,_,hA⟩ := dup_facts e P
+  have hB := (dup_facts e Q).2.1
+  unfold goodSlot
+  rcases hslot with ⟨h₁,h₂⟩|⟨h₁,h₂⟩
+  · rw [h₁,h₂]
+    simp only [deg_cons,hB,he.1,he.2]
+    omega
+  · have hc : cover e (dup P ++ [e]) = cover e (dup P) + 1 := by
+      simp [cover,touches]
+    rw [h₁,h₂,hc,length_append,length_cons,length_nil,hB,hB]
+    omega
 
-/- Active-count facts from Petersen, ResidualBridge.lean (Apache-2.0). -/
-/-- Number of allowed pairs for which the input contains a selected basis. -/
-def placedActiveCount (basis : Pair → Option (V × V)) : Nat :=
-  allowed.countP fun e => (basis e).isSome
-
-theorem placed_length_eq_activeCount (basis : Pair → Option (V × V)) :
-    (placed basis).length = 2 * placedActiveCount basis := by
-  have hflat (es : List Pair) :
-      (es.flatMap (pairSlots basis)).length =
-        2 * es.countP (fun e => (basis e).isSome) := by
-    induction es with
-    | nil => simp
-    | cons e es ih =>
-      cases hb : basis e <;>
-        simp [List.flatMap_cons, pairSlots, hb, List.countP_cons, ih, Nat.mul_add]
-  unfold placedActiveCount placed
-  rw [List.length_reverse, hflat]
 end Sidorenko

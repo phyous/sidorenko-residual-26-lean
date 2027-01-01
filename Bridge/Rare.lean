@@ -72,17 +72,17 @@ def fine (D : ℕ) := if D ≤ 9 then 15 else 21
 
 theorem rare_bound [Finite E] [Fintype (Lag ω)] {D : ℕ}
     (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nondegenerate)
-    (hD : 2*D=finrank K E) (hd : 8 ≤ D) (M : Lag ω) :
+    (hD : 2*D=finrank K E) (hd : 5 ≤ D) (M : Lag ω) :
     (∑ P : Lag ω, ind (cap D < ov P.val M)) ≤
       factor D * (Nat.card (Lag ω) : ℝ) * q ^ (-(fine D : ℝ)) := by
-  have hj : cap D + 1 ≤ D := by unfold cap; split <;> omega
+  have hj : cap D + 1 ≤ D := by unfold cap; split_ifs <;> omega
   have ht := heavy h2 ha hn hD M hj
   have hk : 2^(cap D + 1) * lagrangianConstant D ≤ factor D := by
     unfold factor
     apply mul_le_mul_of_nonneg_right _ (lagrangianConstant_pos D).le
-    unfold cap; split <;> norm_num
+    unfold cap; split_ifs <;> norm_num
   have he : (-((cap D + 1 : ℕ):ℝ)*(((cap D + 1 : ℕ):ℝ)+1)/2) = -(fine D : ℝ) := by
-    unfold cap fine; split <;> norm_num
+    unfold cap fine; split_ifs <;> norm_num
   rw [he] at ht
   exact ht.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hk (Nat.cast_nonneg _))
     (Real.rpow_nonneg (q_pos K).le _))

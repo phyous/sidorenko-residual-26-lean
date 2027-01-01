@@ -29,20 +29,20 @@ theorem one_le_lagrangianConstant (D : ℕ) : (1 : ℝ) ≤ lagrangianConstant D
   nlinarith
 
 /-- Cardinality with an additional two powers of the field size per active pair. -/
-theorem nondirectPairProfile_card_bound_sparse_8
+theorem nondirectPairProfile_card_bound_sparse_5
     (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hω : ω.Nondegenerate)
     (D : ℕ) (hD : 2 * D = finrank K E)
     (h : Fin 33 → ℕ) (hh : ∀ e, h e = 0 ∨ h e = 2)
     (hsupp : ∀ e, separationCount e = 1 ∨ h e = 0)
-    (hSparse : (activePairs h).length + 9 ≤ D) :
+    (hSparse : (activePairs h).length + 6 ≤ D) :
     (Nat.card (NonDirectPairProfile ω h) : ℝ) ≤
       bridgeFactor * (lagrangianConstant D) ^ 13 *
         (Nat.card (SymplecticLagrangian ω) : ℝ) ^ 13 *
-        (Fintype.card K : ℝ) ^ (-(D : ℝ) + (8 - 2 * ((activePairs h).length : ℝ))) := by
+        (Fintype.card K : ℝ) ^ (-(D : ℝ) + (5 - 2 * ((activePairs h).length : ℝ))) := by
   classical
   let es := (slotEdges h).reverse
   let m := (activePairs h).length
-  let C : ℝ := 8 - 2 * (m : ℝ)
+  let C : ℝ := 5 - 2 * (m : ℝ)
   change _ ≤ _ * (Fintype.card K : ℝ) ^ (-(D : ℝ) + C)
   have hm_le : m ≤ 28 := activePairs_length_le h
   have hes_len : es.length = 2 * m := by
@@ -122,18 +122,18 @@ theorem nondirectPairProfile_card_bound_sparse_8
     have hxs : Sidorenko.placed (toOptionBasis ω h L₁ b₁) =
         Sidorenko.placed (toOptionBasis ω h L₁ b₂) :=
       congrArg (fun z : Σ ss, PlanFiber ss => z.2.1.val) heq
-    have hflat : Sidorenko.allowed.flatMap (Sidorenko.pairSlots (toOptionBasis ω h L₁ b₁)) =
-        Sidorenko.allowed.flatMap (Sidorenko.pairSlots (toOptionBasis ω h L₁ b₂)) := by
-      unfold Sidorenko.placed at hxs
-      exact List.reverse_injective hxs
-    have hsame : ∀ e ∈ Sidorenko.allowed,
+    unfold Sidorenko.placed at hxs
+    rw [roster_toOptionBasis,roster_toOptionBasis] at hxs
+    have hflat := List.reverse_injective hxs
+    have hsame : ∀ e ∈ Sidorenko.ordered (activePairs h),
         (toOptionBasis ω h L₁ b₁ e).isSome = (toOptionBasis ω h L₁ b₂ e).isSome := by
       intro e _
       by_cases ha : e ∈ activePairs h <;> simp [toOptionBasis, ha]
-    have hopt := flatMap_pairSlots_inj Sidorenko.allowed_nodup hsame hflat
+    have hopt := flatMap_pairSlots_inj
+      ((Sidorenko.ordered_perm _).symm.nodup (activePairs_nodup h)) hsame hflat
     have hb : b₁ = b₂ := by
       funext ⟨e, he⟩
-      have ho := hopt e (activePairs_mem_allowed he)
+      have ho := hopt e ((Sidorenko.ordered_perm _).mem_iff.mpr he)
       simp only [toOptionBasis, he, ↓reduceDIte, Option.some.injEq] at ho
       exact Subtype.ext ho
     subst hb; rfl
@@ -200,7 +200,7 @@ theorem nondirectPairProfile_card_bound_sparse_8
       have hexp_id := plan_exp_identity ω m hD hpsort hmat₀
       have hres_eq := matchesPlan_residualSum ω D m hmat₀ hpsort
       have ht : ((Sidorenko.termsAfter K [] xs₀).map (Sidorenko.fee D m)).sum ≤
-          2 * (m : ℤ) - D + 8 := Sidorenko.fee_bound D m (toOptionBasis ω h L₀ b₀)
+          2 * (m : ℤ) - D + 5 := Sidorenko.fee_bound D m (toOptionBasis ω h L₀ b₀)
             hSparse (placedActiveCount_toOptionBasis ω h L₀ b₀)
             (defect_pos_of_nondirect ω h hh hsupp L₀ b₀)
       rw [hres_eq] at ht

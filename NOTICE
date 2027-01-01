@@ -6,8 +6,8 @@ Apache License, Version 2.0. See LICENSE. The original notices below describe
 the respective upstream repositories. This distribution includes
 
 * 16 unmodified files from openai/math, lean/OAI/Combinatorics/Sidorenko.
-* Three unmodified files Rank, Reverse, Sequence from Max Petersen,
-  plus a reordered Graph and adapted excerpts in Order and Charges.
+* One unmodified file Reverse from Max Petersen, plus adaptations of
+  Graph, Rank and Sequence and adapted excerpts in Order and Charges.
 * A modified version of Priyam Awasthi's SpansBridge.lean split across
   Setup, Plans, Exponents and SpansBridge. The upstream lakefile.toml
   and lean-toolchain are included unchanged.

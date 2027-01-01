@@ -1,5 +1,5 @@
 /- January 1, 2027. Apache-2.0. See LICENSE and NOTICE. -/
-import Bridge.Peel
+import Bridge.Leaves
 
 namespace StarCount
 open Module Submodule OAI.SidorenkoCounterexample
@@ -64,19 +64,31 @@ def branch (D : ℕ) (G : Finset Pair) (S : Finset Point) (c : Option Pair)
   | none => low D S f
   | some (x,y) => x ∈ S ∧ y ∈ S ∧ x ≠ y ∧ cap D < ov (f x).val (f y)
 
-def bill (D m : ℕ) := 2*m + min m (D-8)
+def bill (D m : ℕ) := 2*m + min m (D-5)
+
+theorem bill_leaf {D : ℕ} {G : Finset Pair} {S : Finset Point} {v : Point}
+    (hv : (atSite G S v).card = 1) :
+    bill D (live G S).card ≤ bill D (live G (S.erase v)).card + 3 := by
+  have ht := trimmed G S v
+  unfold bill
+  unfold atSite at hv
+  omega
 
 theorem bill_port {D : ℕ} {G : Finset Pair} (hG : ∀ e ∈ G, e ∈ allowed)
-    {S : Finset Point} {v : Point} (hv : v ∈ S) (hl : ∀ w ∈ S, rankV v ≤ rankV w) :
+    {S : Finset Point} {v : Point} (hv : v ∈ S) (hl : ∀ w ∈ S, rankV v ≤ rankV w)
+    (hh : ∀ w ∈ S, (atSite G S w).card ≠ 1) :
     bill D (live G S).card ≤ bill D (live G (S.erase v)).card + saving D (ports G S v).length := by
   have h := trimmed_exact hG hv hl
-  unfold bill saving allowance
-  split <;> omega
+  have ha := after_erase hG hh v
+  have hp := (ports_tight G S v).2.1
+  unfold bill saving
+  split_ifs <;> omega
 
 theorem bill_rare (D : ℕ) {G : Finset Pair} (hG : ∀ e ∈ G, e ∈ allowed)
-    (S : Finset Point) (v : Point) :
+    (S : Finset Point) (v : Point) (hh : ∀ w ∈ S, (atSite G S w).card ≠ 1) :
     bill D (live G S).card ≤ bill D (live G (S.erase v)).card + fine D := by
   have h := trimmed_le hG S v
+  have ha := after_erase hG hh v
   unfold bill fine
   split <;> omega
 

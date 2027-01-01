@@ -56,7 +56,7 @@ theorem casesList_length : casesList.length = 170 := by
   simp [casesList, Finset.card_univ, Pair,Point]
 
 theorem graph_bound {D : ℕ} (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nondegenerate)
-    (hD : 2*D=finrank K E) (hd : 8 ≤ D)
+    (hD : 2*D=finrank K E) (hd : 5 ≤ D)
     {G : Finset Pair} (hG : ∀ z ∈ G, z ∈ allowed)
     (S : Finset Point) :
     (∑ f : Point → Lag ω, ind (good G S f)) ≤ graphPrice ω D G S := by
@@ -64,17 +64,31 @@ theorem graph_bound {D : ℕ} (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nond
   | _ S ih =>
     have hf := factor_pos D
     by_cases hs : S.Nonempty
-    · have hc (c : Option Pair) :
+    · by_cases hnl : ∀ w ∈ S, (atSite G S w).card ≠ 1
+      case neg =>
+        push Not at hnl
+        obtain ⟨v,hv,hleaf⟩ := hnl
+        have ht := one_delete ha hv (bill_leaf hleaf) (ih _ (Finset.erase_ssubset hv))
+          (good G S) (leaf_fiber h2 ha hn hD hd hG hv hleaf)
+        apply ht.trans
+        unfold unitPrice graphPrice
+        have hs' := Finset.card_pos.mpr hs
+        rw [show (170 * factor D)^S.card = (170 * factor D)^(S.card-1) * (170 * factor D) by
+          rw [← pow_succ,Nat.sub_add_cancel hs']]
+        have : 0 ≤ factor D * (170 * factor D)^(S.card-1) * N^13 *
+            q^(-(bill D (live G S).card : ℝ)) := by positivity
+        linarith only [this]
+      have hc (c : Option Pair) :
           (∑ f : Point → Lag ω, ind (branch D G S c f)) ≤ unitPrice ω D G S := by
         cases c with
         | none =>
           obtain ⟨v,hv,hvl⟩ := Finset.exists_min_image S rankV hs
-          exact one_delete ha hv (bill_port hG hv hvl) (ih _ (Finset.erase_ssubset hv))
+          exact one_delete ha hv (bill_port hG hv hvl hnl) (ih _ (Finset.erase_ssubset hv))
             (branch D G S none) (low_fiber h2 ha hn hD hd hG hv)
         | some z =>
           obtain ⟨v,w⟩ := z
           by_cases hv : v ∈ S
-          · exact one_delete ha hv (bill_rare D hG S v) (ih _ (Finset.erase_ssubset hv))
+          · exact one_delete ha hv (bill_rare D hG S v hnl) (ih _ (Finset.erase_ssubset hv))
               (branch D G S (some (v,w))) (high_fiber h2 ha hn hD hd G S v w)
           · simp only [branch,hv,false_and,and_false,ind,↓reduceIte,Finset.sum_const_zero]
             unfold unitPrice

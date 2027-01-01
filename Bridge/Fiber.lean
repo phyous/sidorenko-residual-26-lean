@@ -32,8 +32,35 @@ theorem fiber_sum {A : Type*} [Fintype A] (x : Point) (f : (Point → A) → ℝ
 theorem factor_pos (D : ℕ) : 0 < factor D :=
   mul_pos (by norm_num) (lagrangianConstant_pos D)
 
+theorem leaf_fiber {D : ℕ} (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nondegenerate)
+    (hD : 2*D=finrank K E) (hd : 5 ≤ D)
+    {G : Finset Pair} (hG : ∀ z ∈ G, z ∈ allowed)
+    {S : Finset Point} {v : Point} (hv : v ∈ S) (hleaf : (atSite G S v).card = 1)
+    (f : Point → Lag ω) :
+    (∑ P : Lag ω, ind (good G S (update f v P))) ≤
+      ind (good G (S.erase v) f) * (factor D * N * q ^ (-((3 : ℕ) : ℝ))) := by
+  obtain ⟨e, he⟩ := Finset.card_pos.mp (show 0 < (atSite G S v).card by omega)
+  obtain ⟨_,hw,hedge,hg,_⟩ := at_info hG he
+  obtain ⟨hne,hw⟩ := Finset.mem_erase.mp hw
+  let w := other v e
+  change w ≠ v at hne
+  have hwe : edge v w ∈ G := hedge.symm ▸ hg
+  apply le_trans _ (mul_le_mul_of_nonneg_left
+    (star_bound h2 ha hn hD hd [f w] (by trivial))
+    (ind_nonneg (good G (S.erase v) f)))
+  rw [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro T _
+  by_cases ht : good G S (update f v T)
+  · have hr := good_erase ht
+    have htw : ov T.val (f w) = 2 := by
+      simpa only [update_self,update_of_ne hne] using (ht v hv w hw (hG _ hwe)).2 hwe
+    simp [ind,ht,hr,star,htw]
+  · rw [ind,ite_eq_right ht]
+    exact mul_nonneg (ind_nonneg _) (ind_nonneg _)
+
 theorem low_fiber {D : ℕ} (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nondegenerate)
-    (hD : 2*D=finrank K E) (hd : 8 ≤ D)
+    (hD : 2*D=finrank K E) (hd : 5 ≤ D)
     {G : Finset Pair} (hG : ∀ z ∈ G, z ∈ allowed)
     {S : Finset Point} {v : Point} (hv : v ∈ S) (f : Point → Lag ω) :
     (∑ P : Lag ω, ind (branch D G S none (update f v P))) ≤
@@ -63,7 +90,7 @@ theorem low_fiber {D : ℕ} (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nondeg
     positivity
 
 theorem high_fiber {D : ℕ} (h2 : (2 : K) ≠ 0) (ha : ω.IsAlt) (hn : ω.Nondegenerate)
-    (hD : 2*D=finrank K E) (hd : 8 ≤ D)
+    (hD : 2*D=finrank K E) (hd : 5 ≤ D)
     (G : Finset Pair) (S : Finset Point) (v w : Point) (f : Point → Lag ω) :
     (∑ P : Lag ω, ind (branch D G S (some (v,w)) (update f v P))) ≤
       ind (good G (S.erase v) f) * (factor D * N * q ^ (-(fine D : ℝ))) := by

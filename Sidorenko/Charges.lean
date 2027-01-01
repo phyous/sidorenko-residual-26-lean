@@ -1,5 +1,5 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
-/- January 1, 2027. Apache-2.0. See LICENSE and NOTICE. -/
+/- Revised January 1, 2027. Union-span discount and all-slot accounting. Apache-2.0. See LICENSE and NOTICE. -/
 import Sidorenko.Bank
 
 namespace Sidorenko
@@ -19,9 +19,13 @@ def fee (D m : Nat) (t : Term) : Int :=
   | .both => if terminal D m t.step.edge then (t.pi : Int) else 0
   | _ => 0
 
+/-- Pay the overlap from earlier slots even on a defect. This lets
+us use the dimension of the union span rather than the sum of ranks. -/
+def discount (t : Term) : Int := if t.step.kind.nondef then 0 else t.pi
+
 theorem fee_le (D m : Nat) (t : Term) :
-    fee D m t ≤ raw D m t + (t.pi : Int) := by
-  cases h : t.step.kind <;> simp [fee,h] <;> split <;> omega
+    fee D m t ≤ raw D m t - discount t + (t.pi : Int) := by
+  cases h : t.step.kind <;> simp [fee,h,discount,terminal,Kind.nondef]
 
 def extra (D m : Nat) (t : Term) : Int :=
   if t.step.kind.nondef then 0 else bonus D m
@@ -70,49 +74,50 @@ theorem all_pi_le_charge (e : Pair) (x : V) (xs : List (Entry V))
 
 
 theorem raw_bound (D m : Nat) (e : Pair) (t : Term) (ls bs : List Pair)
-    (hD : m + 9 ≤ D) (he : t.step.edge = e)
-    (hw : t.w ≤ bs.length) (hsize : ls.length + bs.length + 1 = 2*m)
-    (hc : checkAt ls e bs = true)
-    (hv : t.v₁ + t.v₂ ≤ load e bs) :
-    raw D m t + (out t.step ls : Int) + extra D m t ≤ bill D m e ls := by
+    (hD : m + 6 ≤ D) (he : t.step.edge = e)
+    (hw : t.w ≤ bs.length)
+    (hc : goodSlot m bs e ls)
+    (hv : t.v₁ + t.v₂ ≤ cover e bs + t.pi) :
+    raw D m t - discount t + (out t.step ls : Int) + extra D m t ≤ bill D m e ls := by
   have hb : (same e ls : Int) = bill D m e ls := rfl
   have hη (a : Point) : (fun f => incident a f) = incident a := rfl
-  have hl := load_le e ls
-  have hq := load_le e bs
-  have hr := load_eq e ls
-  simp only [checkAt,Bool.and_eq_true,decide_eq_true_eq] at hc
+  have heq (a : Point) : deg ls a = (ls.map (incident a)).sum := by
+    rw [deg,countP_eq_map_indicator]; rfl
+  unfold goodSlot at hc
+  rw [heq,heq] at hc
   cases hk : t.step.kind with
-  | global => simpa [raw, out, charge, weight, hk, he, extra, Kind.nondef, same] using hb.le
+  | global => simpa [raw, out, charge, weight, hk, he, extra,discount, Kind.nondef, same] using hb.le
   | quiet =>
-    simp [raw, out, charge, weight, hk, extra, Kind.nondef]
+    simp [raw, out, charge, weight, hk, extra, discount, Kind.nondef]
     omega
   | left | right =>
-    simp only [raw,out,charge,weight,hk,he,extra,Kind.nondef,Bool.false_eq_true,↓reduceIte,
+    simp only [raw,out,charge,weight,hk,he,extra,discount,Kind.nondef,Bool.false_eq_true,↓reduceIte,
       bonus,hη]
     omega
   | both =>
-    simp only [raw,out,charge,weight,hk,he,extra,Kind.nondef,terminal,map_sum_add,
+    simp only [raw,out,charge,weight,hk,he,extra,discount,Kind.nondef,terminal,map_sum_add,
       Bool.false_eq_true,↓reduceIte,bonus]
     omega
 
 theorem raw_placed (D m : Nat) (basis : Pair → Option (V × V))
     (base later : List (Entry V)) (e : Pair) (x : V)
     (hseq : later ++ (e,x)::base = placed basis)
-    (hD : m + 9 ≤ D) (hm : placedActiveCount basis = m) :
-    raw D m (termOf K e x base) +
+    (hD : m + 6 ≤ D) (hm : placedActiveCount basis = m) :
+    raw D m (termOf K e x base) - discount (termOf K e x base) +
        (out (termOf K e x base).step (later.map Prod.fst).reverse : Int) +
        extra D m (termOf K e x base) ≤ bill D m e (later.map Prod.fst).reverse := by
   have hc := slotCheck basis later base e x hseq
-  apply raw_bound D m e _ _ _ hD rfl _ _ hc
-  · rw [load_eq]
-    have h1 := finrank_prefix_le_slots (K := K) base (touches e.1)
-    have h2 := finrank_prefix_le_slots (K := K) base (touches e.2)
-    rw [countP_eq_map_indicator] at h1 h2
-    simpa only [termOf,map_map,Function.comp_def,incident] using Nat.add_le_add h1 h2
-  · rw [length_map]
+  rw [hm] at hc
+  apply raw_bound D m e _ _ _ hD rfl _ hc
+  · have h1 := finrank_prefix_le_slots (K := K) base
+      (fun f => touches e.1 f || touches e.2 f)
+    have h2 := Submodule.finrank_sup_add_finrank_inf_eq
+      (spanPrefix K (touches e.1) base) (spanPrefix K (touches e.2) base)
+    rw [prefix_union] at h1
+    rw [cover,countP_reverse,countP_map]
+    simp only [termOf,Function.comp_def]
+    exact le_trans h2.ge (Nat.add_le_add_right h1 _)
+  · rw [length_reverse,length_map]
     exact (finrank_prefix_le_slots (K := K) base allPairs).trans countP_le_length
-  · have ht := placed_length_eq_activeCount basis
-    rw [← hseq, hm, length_append, length_cons] at ht
-    simpa only [length_reverse,length_map,add_assoc] using ht
 
 end Sidorenko

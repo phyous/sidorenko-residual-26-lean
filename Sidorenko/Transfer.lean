@@ -28,7 +28,7 @@ theorem extra_detects (D m : Nat) (ts : List Term) :
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
 theorem transfer_aux (D m : Nat) (basis : Pair → Option (V × V))
-    (hD : m + 9 ≤ D) (hm : placedActiveCount basis = m)
+    (hD : m + 6 ≤ D) (hm : placedActiveCount basis = m)
     (now later : List (Entry V)) (hseq : later ++ now = placed basis) :
     ((termsAfter K [] now).map (fee D m)).sum +
       ((termsAfter K [] now).map (extra D m)).sum +
@@ -60,10 +60,10 @@ theorem transfer_aux (D m : Nat) (basis : Pair → Option (V × V))
     omega
 
 theorem fee_bound (D m : Nat) (basis : Pair → Option (V × V))
-    (hD : m + 9 ≤ D) (hm : placedActiveCount basis = m)
+    (hD : m + 6 ≤ D) (hm : placedActiveCount basis = m)
     (hdef : 0 < ((stepsAfter K [] (placed basis)).map fun s => s.kind.singleBit).sum +
        2 * ((stepsAfter K [] (placed basis)).map fun s => s.kind.bothBit).sum) :
-    ((termsAfter K [] (placed basis)).map (fee D m)).sum ≤ 2 * (m : Int) - D + 8 := by
+    ((termsAfter K [] (placed basis)).map (fee D m)).sum ≤ 2 * (m : Int) - D + 5 := by
   have h0 := (extra_detects D m (termsAfter K [] (placed basis))).2 hdef
   have h1 := transfer_aux (K := K) D m basis hD hm (placed basis) [] (by simp)
   rw [map_nil,reverse_nil] at h1

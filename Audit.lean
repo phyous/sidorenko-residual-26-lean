@@ -3,13 +3,15 @@ import Bridge.Result
 
 open SidorenkoSpansBridge
 
-#check weighted_bound_8
-#check nondirectPairProfile_card_bound_8_with_gain
-#check nondirectPairProfile_card_bound_8
+#check weighted_zero_excess
+#check weighted_bound_5
+#check nondirectPairProfile_card_bound_5_with_gain
+#check nondirectPairProfile_card_bound_5
 #check support_of_separationExcess_zero
-#print axioms weighted_bound_8
-#print axioms nondirectPairProfile_card_bound_8_with_gain
-#print axioms nondirectPairProfile_card_bound_8
+#print axioms weighted_zero_excess
+#print axioms weighted_bound_5
+#print axioms nondirectPairProfile_card_bound_5_with_gain
+#print axioms nondirectPairProfile_card_bound_5
 #print axioms sum_triangular
 #print axioms support_of_separationExcess_zero
 #print axioms Sidorenko.fee_bound
@@ -23,4 +25,12 @@ open SidorenkoSpansBridge
 #print axioms StarCount.star_bound
 #print axioms StarCount.plan_bound
 #print axioms StarCount.local_ranks
-#print axioms SidorenkoSpansBridge.nondirectPairProfile_card_bound_sparse_8
+#print axioms SidorenkoSpansBridge.nondirectPairProfile_card_bound_sparse_5
+
+#print axioms Sidorenko.single_limit
+#print axioms Sidorenko.double_limit
+#print axioms Sidorenko.slotCheck
+#print axioms Sidorenko.raw_bound
+#print axioms StarCount.after_erase
+#print axioms StarCount.ready_plan
+#print axioms StarCount.leaf_fiber

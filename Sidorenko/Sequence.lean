@@ -1,4 +1,5 @@
 /- Copyright (c) 2026 Max Petersen (@mvp593). Apache-2.0; see LICENSE and NOTICE. -/
+/- Revised January 1, 2027. Roster order and removal of unused fixed-order lemmas. -/
 import Sidorenko.Rank
 import Sidorenko.Reverse
 
@@ -1045,111 +1046,15 @@ theorem globalReverseWeightTotal_pairBlocks_nonempty {blocks : List (List Step)}
       omega
 
 theorem reversePairEntries_reverse_eq_placed (basis : Pair → Option (V × V)) :
-    reversePairEntries basis allowed.reverse = placed basis := by
+    reversePairEntries basis (roster basis).reverse = placed basis := by
   unfold reversePairEntries placed
-  induction allowed with
+  induction roster basis with
   | nil => rfl
   | cons e es ih =>
     simp only [List.reverse_cons, List.flatMap_append, List.flatMap_cons,
       List.reverse_append]
     rw [ih]
     simp
-
-theorem contextualPairStepBlocks_nonempty_count (basis : Pair → Option (V × V))
-    (es : List Pair) (base : List (Entry V)) :
-    (contextualPairStepBlocks (K := K) basis es base).countP
-        (fun b => b.length != 0) = es.countP (fun e => (basis e).isSome) := by
-  induction es with
-  | nil => simp [contextualPairStepBlocks]
-  | cons e es ih =>
-    cases hb : basis e <;>
-      simp [contextualPairStepBlocks, List.countP_cons, stepsAfter_length,
-        pairSlots, List.length_reverse, hb, ih]
-
-noncomputable def placedDefectPairCount (basis : Pair → Option (V × V)) : Nat :=
-  (contextualPairStepBlocks (K := K) basis allowed.reverse []).countP
-    (fun b => b.length != 0 && !(b.all (fun s => s.kind.nondef)))
-
-theorem placed_both_own_pair_budget (basis : Pair → Option (V × V)) :
-    bothOwnReverseWeightTotal (stepsAfter K [] (placed basis)) +
-      bothDoubleBlocks (contextualPairStepBlocks (K := K) basis allowed.reverse []) ≤
-      placedDefectPairCount (K := K) basis := by
-  have hflat := contextualPairStepBlocks_flatten (K := K) basis allowed.reverse []
-  have hnodup : allowed.reverse.Nodup := by
-    simpa using (List.nodup_reverse.mpr allowed_nodup)
-  have hgood := contextualPairStepBlocks_good (K := K) basis [] hnodup
-  rw [reversePairEntries_reverse_eq_placed] at hflat
-  rw [← hflat]
-  exact bothOwnReverseWeightTotal_pairBlocks hgood
-
-private theorem pairBlock_nonempty_partition (blocks : List (List Step)) :
-    blocks.countP (fun b => b.length != 0) =
-      blocks.countP (fun b => b.length != 0 && b.all (fun s => s.kind.nondef)) +
-      blocks.countP (fun b => b.length != 0 && !(b.all (fun s => s.kind.nondef))) := by
-  induction blocks with
-  | nil => simp
-  | cons b blocks ih =>
-    by_cases hne : b.length != 0 <;>
-      by_cases hgood : b.all (fun s => s.kind.nondef) <;>
-      simp [List.countP_cons, hne, hgood, ih] <;> omega
-
-theorem globalReverseWeightTotal_placed_le_nondefPairCount
-    (basis : Pair → Option (V × V)) :
-    globalReverseWeightTotal (stepsAfter K [] (placed basis)) ≤
-      (contextualPairStepBlocks (K := K) basis allowed.reverse []).countP
-        (fun b => b.length != 0 && b.all (fun s => s.kind.nondef)) := by
-  have hflat := contextualPairStepBlocks_flatten (K := K) basis allowed.reverse []
-  have hnodup : allowed.reverse.Nodup := by
-    simpa using (List.nodup_reverse.mpr allowed_nodup)
-  have hgood := contextualPairStepBlocks_good (K := K) basis [] hnodup
-  rw [reversePairEntries_reverse_eq_placed] at hflat
-  rw [← hflat]
-  exact globalReverseWeightTotal_pairBlocks_nondef hgood
-
-theorem globalReverseWeightTotal_placed_le_activeCount
-    (basis : Pair → Option (V × V)) :
-    globalReverseWeightTotal (stepsAfter K [] (placed basis)) ≤
-      allowed.countP (fun e => (basis e).isSome) := by
-  have hflat := contextualPairStepBlocks_flatten (K := K) basis allowed.reverse []
-  have hnodup : allowed.reverse.Nodup := by
-    simpa using (List.nodup_reverse.mpr allowed_nodup)
-  have hgood := contextualPairStepBlocks_good (K := K) basis [] hnodup
-  have hcount := contextualPairStepBlocks_nonempty_count (K := K) basis allowed.reverse []
-  rw [reversePairEntries_reverse_eq_placed] at hflat
-  rw [← hflat]
-  have hbound := globalReverseWeightTotal_pairBlocks_nonempty hgood
-  rw [hcount] at hbound
-  simpa using hbound
-
-theorem globalReverseWeightTotal_placed_add_defectPairCount_le_activeCount
-    (basis : Pair → Option (V × V)) :
-    globalReverseWeightTotal (stepsAfter K [] (placed basis)) +
-        placedDefectPairCount (K := K) basis ≤
-      allowed.countP (fun e => (basis e).isSome) := by
-  have hg := globalReverseWeightTotal_placed_le_nondefPairCount (K := K) basis
-  have hpartition := pairBlock_nonempty_partition
-    (contextualPairStepBlocks (K := K) basis allowed.reverse [])
-  have hcount := contextualPairStepBlocks_nonempty_count
-    (K := K) basis allowed.reverse []
-  have hsplit : allowed.countP (fun e => (basis e).isSome) =
-      (contextualPairStepBlocks (K := K) basis allowed.reverse []).countP
-          (fun b => b.length != 0 && b.all (fun s => s.kind.nondef)) +
-        placedDefectPairCount (K := K) basis := by
-    dsimp [placedDefectPairCount]
-    calc
-      _ = (allowed.reverse).countP (fun e => (basis e).isSome) := by simp
-      _ = _ := hcount.symm.trans hpartition
-  dsimp [placedDefectPairCount] at hg ⊢
-  calc
-    _ ≤ _ := Nat.add_le_add_right hg _
-    _ = _ := hsplit.symm
-
-theorem globalReverseWeightTotal_placed_le_pairCount
-    (basis : Pair → Option (V × V)) :
-    globalReverseWeightTotal (stepsAfter K [] (placed basis)) ≤ allowed.length := by
-  have hle : allowed.countP (fun e => (basis e).isSome) ≤ allowed.length :=
-    List.countP_le_length
-  exact (globalReverseWeightTotal_placed_le_activeCount (K := K) basis).trans hle
 
 theorem singleReverseWeightTotal_append (targets sources : List Step) :
     singleReverseWeightTotal (targets ++ sources) =
